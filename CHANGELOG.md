@@ -4,7 +4,7 @@ All notable changes to this theme. Versions follow semantic versioning: nav
 changes and pydata-sphinx-theme bumps are minor, template or variable
 removals are major.
 
-## Unreleased
+## 0.7.2
 
 Landing pages can carry prose sections: `<section class="intro">` styles a
 heading with its paragraphs and list as a readable text block between the
