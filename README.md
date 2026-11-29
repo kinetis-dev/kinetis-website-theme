@@ -161,7 +161,14 @@ with pydata's footer and the shared `kinetis-footer`, exactly as docs pages
 do. `<title>` is the page title verbatim, with no ` - Project` suffix. The
 favicons and the noindex meta are as on every page. `kinetis-landing.css` is
 the website's `style.css` scoped to `.kinetis-landing`, without its footer
-rules, and only landing pages link it.
+rules, followed by a theme additions section for rules the static site never
+had, and only landing pages link it.
+
+**Prose sections.** Wrap a heading and its paragraphs or list in
+`<section class="intro">` for a readable text block between the landing's
+cards: a centred 680px column, the heading in the text colour, the body in
+the muted colour, amber list markers, and `<strong>` and `<code>` styled to
+match.
 
 The body is the old static page's `<body>` markup in a MyST `{raw} html`
 block, with the JSON-LD `<script type="application/ld+json">` included.

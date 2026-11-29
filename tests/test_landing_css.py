@@ -12,6 +12,12 @@ body carries none. scope() below applies exactly those rules to
 tests/website-inputs/style.css, and the stylesheet the theme ships
 must equal its output after the file's header comment, so no colour, value
 or rule can enter or leave the stylesheet by hand.
+
+The one exception is the theme additions section at the end, after
+ADDITIONS_MARKER: rules written for the theme after the static site was
+retired, with no style.css source. The derivation is compared up to the
+marker; the additions must be scoped, use only variables the derived part
+defines, and carry no colour literal of their own.
 """
 
 import re
@@ -26,6 +32,7 @@ SCOPE = ".kinetis-landing"
 DARK_MEDIA = "@media (prefers-color-scheme: dark)"
 DARK_SCOPE = 'html[data-theme="dark"] .kinetis-landing'
 LOGO_URLS = ("url('../assets/logo.svg')", "url('logo.svg')")
+ADDITIONS_MARKER = "\n\n/* Theme additions:"
 
 
 def scope_selector(selector):
@@ -126,6 +133,22 @@ def without_header_comment(css):
     return css[match.end() :]
 
 
+def split_additions(css):
+    """The derived part and the theme additions section, marker included."""
+    if css.count(ADDITIONS_MARKER) != 1:
+        raise AssertionError("kinetis-landing.css must hold exactly one theme additions section")
+    at = css.index(ADDITIONS_MARKER)
+    return css[: at + 1], css[at + 2 :]
+
+
+def derived(css):
+    return split_additions(without_header_comment(css))[0]
+
+
+def additions(css):
+    return split_additions(without_header_comment(css))[1]
+
+
 def selectors(css):
     """Every selector of every rule, @media preludes excluded."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
@@ -140,7 +163,7 @@ def selectors(css):
 class LandingCssTest(unittest.TestCase):
     def test_shipped_stylesheet_is_style_css_scoped(self):
         expected = scope(STYLE_CSS.read_text(encoding="utf-8"))
-        actual = without_header_comment(LANDING_CSS.read_text(encoding="utf-8"))
+        actual = derived(LANDING_CSS.read_text(encoding="utf-8"))
         self.assertEqual(expected, actual)
 
     def test_every_selector_is_scoped(self):
@@ -155,7 +178,7 @@ class LandingCssTest(unittest.TestCase):
             return sorted(re.findall(r"#[0-9A-Fa-f]{3,8}\b|\b\d*\.?\d+(?:px|rem|em|%)?\b", re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)))
 
         source = STYLE_CSS.read_text(encoding="utf-8")
-        shipped = without_header_comment(LANDING_CSS.read_text(encoding="utf-8"))
+        shipped = derived(LANDING_CSS.read_text(encoding="utf-8"))
         dropped = []
         scope(source, dropped)
         # Every value of style.css is either shipped or in a dropped footer rule.
@@ -191,6 +214,28 @@ class LandingCssTest(unittest.TestCase):
             with self.subTest(selector=selector):
                 self.assertIn(f"\n{SCOPE} {selector} {{", shipped)
         self.assertIn("--amber-light: #F59E0B;", shipped)
+
+    def test_theme_additions_are_scoped_and_use_only_the_derived_variables(self):
+        shipped = LANDING_CSS.read_text(encoding="utf-8")
+        added = additions(shipped)
+        css = re.sub(r"/\*.*?\*/", "", added, flags=re.DOTALL)
+        found = selectors(added)
+        self.assertGreater(len(found), 0)
+        for selector in found:
+            with self.subTest(selector=selector):
+                self.assertTrue(selector.startswith(SCOPE + " "), selector)
+        self.assertNotIn("@", css)
+        self.assertEqual([], re.findall(r"#[0-9A-Fa-f]{3,8}\b|\b(?:rgb|hsl)a?\(", css))
+        defined = set(re.findall(r"(--[\w-]+):", derived(shipped)))
+        used = set(re.findall(r"var\((--[\w-]+)\)", css))
+        self.assertTrue(used, "the additions use the stylesheet's variables")
+        self.assertLessEqual(used, defined)
+
+    def test_intro_rules_are_shipped(self):
+        added = additions(LANDING_CSS.read_text(encoding="utf-8"))
+        for selector in (".intro", ".intro h2", ".intro ul", ".intro li::marker", ".intro code"):
+            with self.subTest(selector=selector):
+                self.assertIn(f"\n{SCOPE} {selector} {{", added)
 
 
 if __name__ == "__main__":
