@@ -4,6 +4,31 @@ All notable changes to this theme. Versions follow semantic versioning: nav
 changes and pydata-sphinx-theme bumps are minor, template or variable
 removals are major.
 
+## Unreleased
+
+Landing pages can carry prose sections: `<section class="intro">` styles a
+heading with its paragraphs and list as a readable text block between the
+landing's cards. A patch: a CSS-only addition, with no nav, template or
+variable change.
+
+**Consumer impact:** none beyond the pin. Pages without an `intro` section
+render unchanged; the website uses it for the home page's "What is
+Kinetis?" sections.
+
+Added:
+
+- `kinetis-landing.css` ends with a theme additions section, for rules the
+  static site's `style.css` never had. Its first rules style `.intro`: a
+  centred 680px column, the heading in the text colour, the body in the
+  muted colour at a reading line height, amber list markers, and
+  `<strong>` and `<code>` to match the rest of the landing.
+- `tests/test_landing_css.py` still re-derives the stylesheet from
+  `tests/website-inputs/style.css`, now up to the additions section, and
+  checks the additions on their own: every selector scoped to
+  `.kinetis-landing`, no colour literal, and only variables the derived
+  part defines.
+- No golden changes: the sample landing carries no `intro` section.
+
 ## 0.7.1
 
 The blog's sidebar reads as the docs sidebar of kinetis and vector-dev. A

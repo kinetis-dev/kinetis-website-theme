@@ -23,7 +23,9 @@ fixtures, not theme sources:
   whitelist and the JSON-LD with these files.
 - `kinetis_website_theme/.../static/kinetis-landing.css` is `style.css`
   scoped mechanically, its footer rules dropped; `tests/test_landing_css.py`
-  re-derives it from this copy.
+  re-derives it from this copy. Rules added after the static site was
+  retired go in the stylesheet's theme additions section at its end, never
+  in this copy, which stays byte-identical to the website commit above.
 
 Refresh them only together with a website change that phase 5b carries
 over, and say so in the commit.
